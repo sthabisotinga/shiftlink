@@ -4,19 +4,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shiftlink/app.dart';
-import 'package:shiftlink/data/models.dart';
 import 'package:shiftlink/data/sample_repository.dart';
-import 'package:shiftlink/services/face_scan_service.dart';
 import 'package:shiftlink/state/app_controller.dart';
 import 'package:shiftlink/widgets/tiles.dart';
-
-/// Returns a sample scan straight away; the camera can't run in tests.
-class _FakeFaceScanner extends FaceScanService {
-  const _FakeFaceScanner();
-  @override
-  Future<FaceScan?> scan(BuildContext context, {required String title, required bool allowSample}) async =>
-      FaceScan(capturedAt: DateTime(2026, 11, 27, 5, 50), livenessPassed: false, simulated: true);
-}
 
 /// Drives every screen at phone size so layout overflows and runtime errors
 /// fail the build.
@@ -32,7 +22,7 @@ void main() {
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues(signedIn ? {'sample.session': 'SEC002'} : {});
     final prefs = await SharedPreferences.getInstance();
-    final app = AppController(repository: SampleOfficerRepository(prefs, clock: () => now), prefs: prefs, faceScanner: const _FakeFaceScanner(), clock: () => now);
+    final app = AppController(repository: SampleOfficerRepository(prefs, clock: () => now), prefs: prefs, clock: () => now);
     await tester.runAsync(app.bootstrap);
     await tester.pumpWidget(ShiftLinkOfficerApp(controller: app));
     await tester.pump(const Duration(milliseconds: 400));
@@ -149,36 +139,13 @@ void main() {
     await tap(tester, find.text('Clock in').hitTestable());
     await settle(tester);
     expect(find.textContaining('You\'re at Sandton'), findsOneWidget);
-    expect(find.text('Scan face to clock in'), findsOneWidget);
-    await tap(tester, find.text('Scan face to clock in'));
+    expect(find.text('Confirm clock-in'), findsOneWidget);
+    await tap(tester, find.text('Confirm clock-in'));
     await settle(tester);
     expect(find.textContaining('Clocked in at'), findsOneWidget);
-    expect(find.text('Sample face scan'), findsOneWidget);
-    expect(app.openRecord!.clockIn.faceScan!.simulated, isTrue);
     expect(app.onDuty, isTrue);
     await tap(tester, find.text('Done'));
     await settle(tester);
     expect(find.text('Clock out'), findsWidgets);
-  });
-
-  testWidgets('face scan screen offers a labelled sample scan when there is no camera', (tester) async {
-    await pumpApp(tester, DateTime(2026, 11, 27, 5, 50));
-    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
-    FaceScan? result;
-    nav.push(MaterialPageRoute<void>(builder: (context) => Builder(builder: (context) {
-      return TextButton(
-        onPressed: () async => result = await FaceScanService(findCameras: () async => const []).scan(context, title: 'Face scan to clock in', allowSample: true),
-        child: const Text('open scan'),
-      );
-    })));
-    await settle(tester);
-    await tap(tester, find.text('open scan'));
-    await settle(tester);
-    expect(find.text('Face scan to clock in'), findsOneWidget);
-    expect(find.text('No front camera'), findsOneWidget);
-    await tap(tester, find.text('Use sample scan'));
-    await settle(tester);
-    expect(result?.simulated, isTrue);
-    expect(result?.livenessPassed, isFalse);
   });
 }

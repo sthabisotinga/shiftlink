@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'selfie_camera_screen.dart';
 
 import '../../core/format.dart';
 import '../../data/models.dart';
@@ -8,7 +9,6 @@ import '../../state/app_controller.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/brand.dart';
 import '../../widgets/common.dart';
-import '../../widgets/face_scan_widgets.dart';
 import '../../widgets/geofence_radar.dart';
 
 /// Opens the GPS-verified clock-in or clock-out flow for [shift].
@@ -78,17 +78,30 @@ class _ClockSheetState extends State<_ClockSheet> {
     }
   }
 
+  /// A selfie from the in-app front camera, so managers can see who clocked. Null if the officer closed it.
+  Future<String?> _selfie() async {
+    if (_app.isSample) return '';
+    return SelfieCameraScreen.open(context, title: _isClockOut ? 'Clock-out selfie' : 'Clock-in selfie');
+  }
+
   Future<void> _confirm() async {
     final check = _check!;
     final reason = check.within ? null : _reason.text.trim();
-    final face = await _app.faceScanner.scan(context, title: _isClockOut ? 'Face scan to clock out' : 'Face scan to clock in', allowSample: _app.isSample);
-    if (face == null || !mounted) return;
+    final selfie = await _selfie();
+    if (!mounted) return;
+    if (selfie == null) {
+      setState(() => _saveError = 'Take a selfie to ${_isClockOut ? 'clock out' : 'clock in'}.');
+      return;
+    }
     setState(() {
       _stage = _Stage.saving;
       _saveError = null;
     });
     try {
-      final record = _isClockOut ? await _app.clockOut(_open!, check, face: face, reason: reason) : await _app.clockIn(widget.shift, check, face: face, reason: reason);
+      final photo = selfie.isEmpty ? null : selfie;
+      final record = _isClockOut
+          ? await _app.clockOut(_open!, check, reason: reason, selfiePath: photo)
+          : await _app.clockIn(widget.shift, check, reason: reason, selfiePath: photo);
       if (!mounted) return;
       HapticFeedback.mediumImpact();
       setState(() {
@@ -98,7 +111,9 @@ class _ClockSheetState extends State<_ClockSheet> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _saveError = 'Could not save your ${_isClockOut ? 'clock-out' : 'clock-in'}. Check your connection and try again.';
+        _saveError = e is Exception && e.toString().isNotEmpty && !e.toString().startsWith('Exception')
+            ? e.toString()
+            : 'Could not save your ${_isClockOut ? 'clock-out' : 'clock-in'}. Check your connection and try again.';
         _stage = _Stage.located;
       });
     }
@@ -240,11 +255,11 @@ class _ClockSheetState extends State<_ClockSheet> {
         child: saving
             ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
             : Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.face_retouching_natural_rounded, size: 22),
+                Icon(_isClockOut ? Icons.logout_rounded : Icons.login_rounded, size: 22),
                 const SizedBox(width: 10),
                 Flexible(
                   child: Text(
-                    needsReason ? 'Scan face (flagged)' : 'Scan face to ${_isClockOut ? 'clock out' : 'clock in'}',
+                    needsReason ? 'Confirm ${_isClockOut ? 'clock-out' : 'clock-in'} (flagged)' : 'Confirm ${_isClockOut ? 'clock-out' : 'clock-in'}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -252,7 +267,7 @@ class _ClockSheetState extends State<_ClockSheet> {
               ]),
       ),
       const SizedBox(height: 8),
-      Text('Next, look at the camera and blink. Your photo is attached to this ${_isClockOut ? 'clock-out' : 'clock-in'}.',
+      Text('Your location is sent to CADRE with this ${_isClockOut ? 'clock-out' : 'clock-in'}. With no signal it is saved on your phone and sent later.',
           textAlign: TextAlign.center, style: t.bodySmall),
       const SizedBox(height: 8),
       TextButton.icon(onPressed: saving ? null : _locate, icon: const Icon(Icons.refresh_rounded, size: 18), label: const Text('Check my location again')),
@@ -288,7 +303,6 @@ class _ClockSheetState extends State<_ClockSheet> {
       const SizedBox(height: 14),
       Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
         StatusPill(flagged ? 'Flagged for supervisor review' : 'Sent for supervisor approval', tone: flagged ? Tone.warning : Tone.success, dot: true),
-        FaceScanPill(scan: (out ?? record.clockIn).faceScan),
       ]),
       const SizedBox(height: 26),
       SizedBox(width: double.infinity, child: FilledButton(onPressed: () => Navigator.pop(context, record), child: const Text('Done'))),

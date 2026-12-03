@@ -6,7 +6,6 @@ import '../../state/app_controller.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/brand.dart';
 import '../../widgets/common.dart';
-import '../../widgets/face_scan_widgets.dart';
 
 class AttendanceDetailScreen extends StatelessWidget {
   const AttendanceDetailScreen({super.key, required this.recordId});
@@ -129,21 +128,6 @@ class _EventCard extends StatelessWidget {
         InfoRow(icon: Icons.social_distance_outlined, label: 'Distance from site centre', value: Fmt.distance(event.distanceM)),
         InfoRow(icon: Icons.gps_fixed_rounded, label: 'GPS position (±${event.accuracyM.round()} m)', value: '${event.latitude.toStringAsFixed(5)}, ${event.longitude.toStringAsFixed(5)}'),
         if (event.exceptionReason != null) InfoRow(icon: Icons.comment_outlined, label: 'Your reason', value: event.exceptionReason!),
-        const Divider(),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(children: [
-            FaceScanThumb(scan: event.faceScan, size: 48),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Face scan', style: t.titleSmall),
-                const SizedBox(height: 4),
-                Align(alignment: Alignment.centerLeft, child: FaceScanPill(scan: event.faceScan)),
-              ]),
-            ),
-          ]),
-        ),
       ]),
     );
   }

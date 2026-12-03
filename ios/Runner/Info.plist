@@ -3,17 +3,17 @@
 <plist version="1.0">
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>ShiftLink checks that you are at your assigned site when you clock in and out.</string>
+	<string>CADRE checks that you are at your assigned site when you clock in and out.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>ShiftLink uses the front camera for the face scan when you clock in or out, and the camera to photograph evidence for occurrence reports and duty tasks.</string>
+	<string>CADRE uses the front camera for a selfie when you clock in or out, and the camera to photograph evidence for occurrence reports and duty tasks.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>ShiftLink lets you attach photos from your gallery to occurrence reports and duty tasks.</string>
+	<string>CADRE lets you attach photos from your gallery to occurrence reports and duty tasks.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>ShiftLink</string>
+	<string>CADRE</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -21,7 +21,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>shiftlink</string>
+	<string>CADRE</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

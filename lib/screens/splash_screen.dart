@@ -22,7 +22,7 @@ class SplashScreen extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const BrandMark(size: 72),
             const SizedBox(height: 18),
-            Text('ShiftLink', style: AppTheme.display(26, color: Colors.white)),
+            Text('CADRE', style: AppTheme.display(26, color: Colors.white).copyWith(letterSpacing: 6)),
             const SizedBox(height: 4),
             Text('Officer', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Brand.onNavyMuted, letterSpacing: 2)),
             const SizedBox(height: 32),

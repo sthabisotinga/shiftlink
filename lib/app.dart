@@ -16,7 +16,7 @@ class ShiftLinkOfficerApp extends StatelessWidget {
     return AppScope(
       controller: controller,
       child: MaterialApp(
-        title: 'ShiftLink Officer',
+        title: 'CADRE',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
         home: const _AuthGate(),

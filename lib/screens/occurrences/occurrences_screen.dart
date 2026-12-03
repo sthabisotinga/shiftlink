@@ -32,7 +32,9 @@ class _OccurrencesScreenState extends State<OccurrencesScreen> {
     final entries = app.occurrences.where((e) {
       if (q.isEmpty) return true;
       return '${e.reference} ${e.title} ${e.description} ${e.location}'.toLowerCase().contains(q);
-    }).toList();
+    }).toList()
+      // Newest on top.
+      ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
 
     // Group by calendar day.
     final groups = <DateTime, List<Occurrence>>{};

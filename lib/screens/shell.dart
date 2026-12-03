@@ -22,7 +22,7 @@ class AppShell extends StatelessWidget {
       builder: (context, index, _) => Scaffold(
         body: IndexedStack(index: index, children: _pages),
         bottomNavigationBar: DecoratedBox(
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE3E8EF)))),
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE6E9EF)))),
           child: NavigationBar(
             selectedIndex: index,
             onDestinationSelected: (i) => app.tab.value = i,
@@ -30,7 +30,7 @@ class AppShell extends StatelessWidget {
             destinations: [
               const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
               NavigationDestination(
-                icon: Badge(isLabelVisible: app.onDuty, smallSize: 8, backgroundColor: const Color(0xFF15AD6E), child: const Icon(Icons.fingerprint_rounded)),
+                icon: Badge(isLabelVisible: app.onDuty, smallSize: 8, backgroundColor: const Color(0xFF00C875), child: const Icon(Icons.fingerprint_rounded)),
                 selectedIcon: const Icon(Icons.fingerprint_rounded),
                 label: 'Attendance',
               ),

@@ -7,7 +7,6 @@ import 'package:shiftlink/data/sample_repository.dart';
 import 'package:shiftlink/services/location_service.dart';
 import 'package:shiftlink/state/app_controller.dart';
 
-final _face = FaceScan(capturedAt: DateTime(2026, 11, 27, 5, 55), photoPath: '/tmp/face.jpg', livenessPassed: true, simulated: false);
 
 Future<AppController> _signedIn(DateTime now) async {
   SharedPreferences.setMockInitialValues({});
@@ -88,13 +87,13 @@ void main() {
       final check = await app.location.check(app.siteOf(shift.siteId), LocationMode.demoAtSite);
       expect(check.within, isTrue);
 
-      final record = await app.clockIn(shift, check, face: _face);
+      final record = await app.clockIn(shift, check);
       expect(record.review, ReviewStatus.pending);
       expect(app.onDuty, isTrue);
       expect(app.phaseOf(shift), ShiftPhase.onDuty);
       expect(app.canClockIn(shift), isFalse);
 
-      final out = await app.clockOut(app.openRecord!, check, face: _face);
+      final out = await app.clockOut(app.openRecord!, check);
       expect(out.clockOut, isNotNull);
       expect(app.onDuty, isFalse);
       expect(app.phaseOf(shift), ShiftPhase.completed);
@@ -105,7 +104,7 @@ void main() {
       final shift = app.focusShift;
       final check = await app.location.check(app.siteOf(shift.siteId), LocationMode.demoAway);
       expect(check.within, isFalse);
-      final record = await app.clockIn(shift, check, face: _face, reason: 'Posted at the second gate');
+      final record = await app.clockIn(shift, check, reason: 'Posted at the second gate');
       expect(record.review, ReviewStatus.flagged);
       expect(record.clockIn.exceptionReason, 'Posted at the second gate');
       expect(record.hasGeofenceException, isTrue);
@@ -115,15 +114,11 @@ void main() {
       final now = DateTime(2026, 11, 27, 5, 55);
       final app = await _signedIn(now);
       final shift = app.focusShift;
-      await app.clockIn(shift, await app.location.check(app.siteOf(shift.siteId), LocationMode.demoAtSite), face: _face);
+      await app.clockIn(shift, await app.location.check(app.siteOf(shift.siteId), LocationMode.demoAtSite));
       final again = AppController(repository: SampleOfficerRepository(app.prefs, clock: () => now), prefs: app.prefs, clock: () => now);
       await again.bootstrap();
       expect(again.auth, AuthState.signedIn);
       expect(again.onDuty, isTrue);
-      final scan = again.openRecord!.clockIn.faceScan!;
-      expect(scan.photoPath, '/tmp/face.jpg');
-      expect(scan.livenessPassed, isTrue);
-      expect(scan.simulated, isFalse);
     });
   });
 

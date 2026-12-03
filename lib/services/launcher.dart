@@ -18,6 +18,10 @@ abstract final class Launcher {
         'Could not open maps. The site is at ${site.address}.',
       );
 
+  /// Opens a document (e.g. a payslip PDF) in the phone's browser or PDF viewer.
+  static Future<void> document(BuildContext context, String url) =>
+      _open(context, Uri.parse(url), 'Could not open the document. Try again with a connection.');
+
   static Future<void> _open(BuildContext context, Uri uri, String fallback) async {
     final messenger = ScaffoldMessenger.of(context);
     var ok = false;

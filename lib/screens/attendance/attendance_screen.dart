@@ -10,6 +10,7 @@ import '../../theme/brand.dart';
 import '../../widgets/common.dart';
 import '../../widgets/shift_hero.dart';
 import '../../widgets/tiles.dart';
+import 'missed_clock_screen.dart';
 
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({super.key});
@@ -34,6 +35,21 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       onRefresh: app.refresh,
       slivers: [
         const PagePad(child: ShiftHeroCard()),
+        PagePad(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: SLCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                leading: const Icon(Icons.history_toggle_off_rounded, color: Brand.navy),
+                title: const Text('Missed a clock?'),
+                subtitle: const Text('Ask your supervisor to add your hours'),
+                trailing: const Icon(Icons.chevron_right_rounded, color: Brand.border),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MissedClockScreen())),
+              ),
+            ),
+          ),
+        ),
         const PagePad(child: SectionHeader('Your site')),
         PagePad(child: SiteCard(site: site, shift: shift)),
         const PagePad(child: SectionHeader('History')),

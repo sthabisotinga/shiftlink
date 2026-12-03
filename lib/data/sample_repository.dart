@@ -15,6 +15,15 @@ import 'officer_repository.dart';
 /// task progress, read announcements, contacts) is stored on the device and
 /// layered on top of the seed.
 class SampleOfficerRepository implements OfficerRepository {
+  @override
+  Future<List<Payslip>> payslips() async => const [];
+
+  @override
+  Future<List<ClockDispute>> clockDisputes() async => const [];
+
+  @override
+  Future<void> reportMissedClock(MissedClockDraft draft) async {}
+
   SampleOfficerRepository(this._prefs, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
 
   final SharedPreferences _prefs;

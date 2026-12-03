@@ -125,7 +125,7 @@ class _PhaseChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = switch (phase) {
       ShiftPhase.onDuty => Brand.emeraldBright,
-      ShiftPhase.late || ShiftPhase.missed => const Color(0xFFFF7A7F),
+      ShiftPhase.late || ShiftPhase.missed => const Color(0xFFFF7A8D),
       ShiftPhase.clockInOpen => Brand.amber,
       _ => Brand.onNavyMuted,
     };
@@ -215,16 +215,6 @@ class _ShiftProgress extends StatelessWidget {
     final value = scheduled.inSeconds == 0 ? 0.0 : (worked.inSeconds / scheduled.inSeconds).clamp(0.0, 1.0);
     final left = scheduled - worked;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      ClipRRect(
-        borderRadius: BorderRadius.circular(99),
-        child: LinearProgressIndicator(
-          value: value,
-          minHeight: 6,
-          backgroundColor: Colors.white.withValues(alpha: 0.12),
-          valueColor: const AlwaysStoppedAnimation(Brand.emeraldBright),
-        ),
-      ),
-      const SizedBox(height: 6),
       Row(children: [
         Text('${(value * 100).round()}% of shift', style: t.bodySmall?.copyWith(color: Brand.onNavyMuted)),
         const Spacer(),

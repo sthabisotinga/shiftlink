@@ -3,7 +3,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/models.dart';
 import '../data/officer_repository.dart';
-import '../services/face_scan_service.dart';
 import '../services/location_service.dart';
 
 enum ShiftPhase {
@@ -36,7 +35,7 @@ class AppSettings {
 
 /// Owns the signed-in officer's data and every action they can take.
 class AppController extends ChangeNotifier {
-  AppController({required this.repository, required this.prefs, this.location = const LocationService(), this.faceScanner = const FaceScanService(), DateTime Function()? clock})
+  AppController({required this.repository, required this.prefs, this.location = const LocationService(), DateTime Function()? clock})
       : _clock = clock ?? DateTime.now,
         settings = AppSettings(
           locationMode: LocationMode.values.asNameMap()[prefs.getString('settings.locationMode')] ??
@@ -48,7 +47,6 @@ class AppController extends ChangeNotifier {
   final OfficerRepository repository;
   final SharedPreferences prefs;
   final LocationService location;
-  final FaceScanService faceScanner;
   final DateTime Function() _clock;
 
   AuthState auth = AuthState.loading;
@@ -65,7 +63,7 @@ class AppController extends ChangeNotifier {
   bool get hasData => _data != null;
   Officer get officer => data.officer;
   Company get company => data.company;
-  Site siteOf(String id) => data.sites[id]!;
+  Site siteOf(String id) => data.sites[id] ?? data.sites.values.first;
 
   // ------------------------------------------------------------------ session
 
@@ -91,14 +89,58 @@ class AppController extends ChangeNotifier {
 
   Future<void> signOut() async {
     await repository.signOut();
+    _pending.clear();
     _data = null;
     auth = AuthState.signedOut;
     notifyListeners();
   }
 
+  /// Clocks sent from this phone that CADRE hasn't finished processing yet, by shift id.
+  /// They stay on screen until the server's copy arrives, so one tap is enough.
+  final Map<String, (AttendanceRecord, DateTime)> _pending = {};
+
+  void _keepPending() {
+    final data = _data;
+    if (data == null || _pending.isEmpty) return;
+    final now = DateTime.now();
+    _pending.removeWhere((shiftId, entry) {
+      final (local, sentAt) = entry;
+      // Give up after 15 minutes: CADRE turned it down or it never synced; the server's view wins.
+      if (now.difference(sentAt) > const Duration(minutes: 15)) return true;
+      final server = data.attendance.where((r) => r.shiftId == shiftId).firstOrNull;
+      if (server == null) return false;
+      return local.open || !server.open;
+    });
+    if (_pending.isEmpty) return;
+    _data = OfficerSnapshot(
+      company: data.company,
+      officer: data.officer,
+      sites: data.sites,
+      shifts: data.shifts,
+      attendance: [
+        for (final (r, _) in _pending.values) r,
+        for (final r in data.attendance)
+          if (!_pending.containsKey(r.shiftId)) r,
+      ],
+      occurrences: data.occurrences,
+      tasks: data.tasks,
+      announcements: data.announcements,
+    );
+  }
+
+  /// Checks back a few times while CADRE processes a clock, so the record turns from pending to confirmed.
+  void _followUp() {
+    for (final s in const [4, 10, 25]) {
+      Future.delayed(Duration(seconds: s), () {
+        if (auth == AuthState.signedIn && _pending.isNotEmpty) refresh();
+      });
+    }
+  }
+
   Future<void> refresh() async {
     try {
       _data = await repository.load();
+      _keepPending();
       loadError = null;
     } catch (e) {
       loadError = e;
@@ -205,15 +247,22 @@ class AppController extends ChangeNotifier {
 
   Future<GeofenceCheck> verifyLocation(Site site) => location.check(site, settings.locationMode);
 
-  Future<AttendanceRecord> clockIn(Shift shift, GeofenceCheck check, {required FaceScan face, String? reason}) async {
-    final record = await repository.clockIn(shift: shift, event: check.toEvent(ClockType.clockIn, now, exceptionReason: reason, faceScan: face));
+  FaceScan? _face(String? path) =>
+      path == null ? null : FaceScan(capturedAt: now, livenessPassed: false, simulated: false, photoPath: path);
+
+  Future<AttendanceRecord> clockIn(Shift shift, GeofenceCheck check, {String? reason, String? selfiePath}) async {
+    final record = await repository.clockIn(shift: shift, event: check.toEvent(ClockType.clockIn, now, exceptionReason: reason, faceScan: _face(selfiePath)));
+    _pending[record.shiftId] = (record, DateTime.now());
     await refresh();
+    _followUp();
     return record;
   }
 
-  Future<AttendanceRecord> clockOut(AttendanceRecord record, GeofenceCheck check, {required FaceScan face, String? reason}) async {
-    final updated = await repository.clockOut(record: record, event: check.toEvent(ClockType.clockOut, now, exceptionReason: reason, faceScan: face));
+  Future<AttendanceRecord> clockOut(AttendanceRecord record, GeofenceCheck check, {String? reason, String? selfiePath}) async {
+    final updated = await repository.clockOut(record: record, event: check.toEvent(ClockType.clockOut, now, exceptionReason: reason, faceScan: _face(selfiePath)));
+    _pending[updated.shiftId] = (updated, DateTime.now());
     await refresh();
+    _followUp();
     return updated;
   }
 
@@ -234,7 +283,9 @@ class AppController extends ChangeNotifier {
   List<DutyTask> get currentTasks {
     final id = focusShift.id;
     final open = openRecord?.shiftId;
-    return tasks.where((t) => t.shiftId == id || t.shiftId == open).toList()..sort((a, b) => a.dueAt.compareTo(b.dueAt));
+    // Live tasks aren't tied to a shift: the open ones are current until they're done.
+    return tasks.where((t) => t.shiftId == id || t.shiftId == open || (t.shiftId.isEmpty && t.status != TaskStatus.done)).toList()
+      ..sort((a, b) => a.dueAt.compareTo(b.dueAt));
   }
 
   List<DutyTask> get earlierTasks {

@@ -189,7 +189,7 @@ class BrandMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(size * 0.24),
-        child: Image.asset('assets/brand/shiftlink-icon.png', width: size, height: size, fit: BoxFit.cover),
+        child: Image.asset('assets/brand/cadre-icon.png', width: size, height: size, fit: BoxFit.cover),
       );
 }
 

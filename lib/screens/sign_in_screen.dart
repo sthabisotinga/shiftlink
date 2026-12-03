@@ -42,7 +42,7 @@ class _SignInScreenState extends State<SignInScreen> {
     } on SignInException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'We couldn\'t reach ShiftLink. Check your connection and try again.');
+      if (mounted) setState(() => _error = 'We couldn\'t reach CADRE. Check your connection and try again.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -90,7 +90,7 @@ class _SignInScreenState extends State<SignInScreen> {
                           Row(children: [
                             const BrandMark(size: 44),
                             const SizedBox(width: 12),
-                            Text('ShiftLink', style: AppTheme.display(22, color: Colors.white)),
+                            Text('CADRE', style: AppTheme.display(22, color: Colors.white)),
                           ]),
                           const SizedBox(height: 40),
                           Text('Your shift,\nin your pocket.', style: AppTheme.display(32, color: Colors.white, height: 1.15)),

@@ -4,8 +4,14 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'data/firebase_repository.dart';
+import 'data/officer_repository.dart';
 import 'data/sample_repository.dart';
+import 'firebase_setup.dart';
 import 'state/app_controller.dart';
+
+/// Run on sample data with --dart-define=SAMPLE=true; CADRE (Firebase) otherwise.
+const useSample = bool.fromEnvironment('SAMPLE');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -13,9 +19,15 @@ Future<void> main() async {
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final prefs = await SharedPreferences.getInstance();
 
-  // Swap SampleOfficerRepository for a Firebase-backed OfficerRepository once
-  // officer accounts are enabled for the company (see README.md).
-  final controller = AppController(repository: SampleOfficerRepository(prefs), prefs: prefs);
+  // CADRE (Firebase) by default; sample data with --dart-define=SAMPLE=true.
+  final OfficerRepository repository;
+  if (useSample) {
+    repository = SampleOfficerRepository(prefs);
+  } else {
+    await setUpFirebase();
+    repository = FirebaseOfficerRepository(prefs);
+  }
+  final controller = AppController(repository: repository, prefs: prefs);
   runApp(ShiftLinkOfficerApp(controller: controller));
   controller.bootstrap();
 }

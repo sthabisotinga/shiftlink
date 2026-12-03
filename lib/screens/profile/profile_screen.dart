@@ -8,6 +8,7 @@ import '../../theme/app_theme.dart';
 import '../../theme/brand.dart';
 import '../../widgets/common.dart';
 import 'emergency_contacts_screen.dart';
+import 'payslips_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -77,7 +78,7 @@ class ProfileScreen extends StatelessWidget {
     final c = app.company;
     final t = Theme.of(context).textTheme;
     final now = app.now;
-    final psiraDays = o.psiraExpiry.difference(now).inDays;
+    final psiraDays = o.psiraExpiry?.difference(now).inDays;
 
     Widget card(List<Widget> rows) => SLCard(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4), child: Column(children: rows));
 
@@ -118,8 +119,12 @@ class ProfileScreen extends StatelessWidget {
             InfoRow(
               icon: Icons.verified_user_outlined,
               label: 'PSIRA',
-              value: 'Expires ${Fmt.dayYear(o.psiraExpiry)}',
-              trailing: psiraDays <= 90 ? StatusPill(psiraDays < 0 ? 'Expired' : 'Renew soon', tone: psiraDays < 0 ? Tone.danger : Tone.warning) : const StatusPill('Valid', tone: Tone.success),
+              value: o.psiraExpiry == null ? (o.psiraNumber.isEmpty ? 'Not on file' : o.psiraNumber) : 'Expires ${Fmt.dayYear(o.psiraExpiry!)}',
+              trailing: psiraDays == null
+                  ? null
+                  : psiraDays <= 90
+                      ? StatusPill(psiraDays < 0 ? 'Expired' : 'Renew soon', tone: psiraDays < 0 ? Tone.danger : Tone.warning)
+                      : const StatusPill('Valid', tone: Tone.success),
             ),
           ]),
         ),
@@ -145,6 +150,19 @@ class ProfileScreen extends StatelessWidget {
               trailing: RoundAction(icon: Icons.call_rounded, tooltip: 'Call HR', onPressed: () => Launcher.call(context, c.hrPhone)),
             ),
           ]),
+        ),
+        const PagePad(child: SectionHeader('Payslips')),
+        PagePad(
+          child: SLCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: ListTile(
+              leading: const Icon(Icons.receipt_long_outlined, color: Brand.mutedInk),
+              title: Text('My payslips', style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+              subtitle: Text('Month by month, from payroll', style: t.bodySmall),
+              trailing: const Icon(Icons.chevron_right_rounded, color: Brand.border),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PayslipsScreen())),
+            ),
+          ),
         ),
         PagePad(
           child: SectionHeader(
@@ -219,7 +237,7 @@ class ProfileScreen extends StatelessWidget {
           const PagePad(
             child: Padding(
               padding: EdgeInsets.only(top: 14),
-              child: SampleNotice('Sample mode — this app is showing sample data. Reminders and alerts are saved as preferences and start once your company connects ShiftLink.'),
+              child: SampleNotice('Sample mode — this app is showing sample data. Reminders and alerts are saved as preferences and start once your company connects CADRE.'),
             ),
           ),
       ],

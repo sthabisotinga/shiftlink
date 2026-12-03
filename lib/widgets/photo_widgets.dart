@@ -36,7 +36,7 @@ Future<String?> pickEvidencePhoto(BuildContext context) async {
   } catch (_) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(source == ImageSource.camera ? 'The camera isn\'t available. Choose a photo from your gallery instead.' : 'Couldn\'t open your photos. Check ShiftLink\'s photo access in Settings.'),
+        content: Text(source == ImageSource.camera ? 'The camera isn\'t available. Choose a photo from your gallery instead.' : 'Couldn\'t open your photos. Check CADRE\'s photo access in Settings.'),
       ));
     }
     return null;
@@ -64,7 +64,7 @@ class EvidenceThumb extends StatelessWidget {
             onTap: () => Navigator.push(context, MaterialPageRoute(fullscreenDialog: true, builder: (_) => PhotoViewer(paths: all, initial: all.indexOf(path)))),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Hero(tag: path, child: Image.file(File(path), fit: BoxFit.cover, errorBuilder: (_, _, _) => const _Missing())),
+              child: Hero(tag: path, child: _image(path, fit: BoxFit.cover)),
             ),
           ),
         ),
@@ -109,10 +109,15 @@ class PhotoViewer extends StatelessWidget {
         children: [
           for (final p in paths)
             InteractiveViewer(
-              child: Center(child: Hero(tag: p, child: Image.file(File(p), errorBuilder: (_, _, _) => const _Missing()))),
+              child: Center(child: Hero(tag: p, child: _image(p))),
             ),
         ],
       ),
     );
   }
 }
+
+/// A photo on the phone, or one already sent to CADRE (a web link).
+Widget _image(String path, {BoxFit? fit}) => path.startsWith('http')
+    ? Image.network(path, fit: fit, errorBuilder: (_, _, _) => const _Missing())
+    : Image.file(File(path), fit: fit, errorBuilder: (_, _, _) => const _Missing());

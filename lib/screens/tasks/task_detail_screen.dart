@@ -202,7 +202,8 @@ class _CompletionSheetState extends State<_CompletionSheet> {
             ),
           ),
           const SizedBox(height: 14),
-          Wrap(spacing: 8, runSpacing: 8, children: [
+          if (AppScope.read(context).isSample)
+            Wrap(spacing: 8, runSpacing: 8, children: [
             for (final p in _photos) EvidenceThumb(path: p, gallery: _photos, size: 68, onRemove: () => setState(() => _photos.remove(p))),
             if (_photos.length < 4)
               OutlinedButton.icon(

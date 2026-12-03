@@ -1,21 +1,31 @@
-# ShiftLink Officer
+# ShiftLink
 
-The mobile app for security officers. It is the officer-facing half of the ShiftLink platform; the management dashboard lives in `../pixel-perfect-replica`.
+The officers' app for **CADRE**. Officers sign in on their own phones, clock in and out at their site (GPS against the site's geofence), see their roster, write occurrence book reports, tick off tasks and keep their emergency contacts up to date. Everything goes to CADRE's Firebase project and shows on the CADRE dashboard (Attendance, Timesheets, Field operations).
 
-The visual identity comes straight from the dashboard: the navy / emerald palette (converted from the dashboard's oklch tokens in `src/styles.css`), Sora for headings, Manrope for body text, the same status-pill tones, card shadow and the ShiftLink clock-and-pin mark.
+The look follows the CADRE dashboard (`src/shiftlink/shiftlink.css` in the CADRE repo): blue for actions, the dark "night" sidebar colours for hero cards, green for on duty, Poppins headings and Figtree text.
 
 ## Run it
 
 ```bash
 flutter pub get
-flutter run
+flutter run                                   # against CADRE (live)
+flutter run --dart-define=SAMPLE=true         # sample company, no backend
+flutter run --dart-define=USE_EMULATORS=true  # local Firebase emulators (Android emulator: 10.0.2.2)
+flutter run --dart-define=USE_EMULATORS=true --dart-define=EMULATOR_HOST=127.0.0.1   # iOS Simulator
 ```
 
 ```bash
 flutter test
 ```
 
-Sign in with the sample officer **SEC002**, PIN **2468** (or tap *Fill in sample officer*). The app runs on sample data until a live backend is connected (see below).
+**Signing in.** In CADRE: Officers → the officer → ShiftLink app → *Create ShiftLink login*. CADRE shows a sign-in name and a password once; the officer signs in with those. In sample mode, sign in as **SEC002**, PIN **2468**.
+
+**How it talks to CADRE** (full field list in CADRE's `docs/attendance-app.md`):
+
+- Clock in / out: a record in `companies/<companyId>/attendance_inbox/<id>`. It works offline and syncs later. CADRE's server checks it, opens or closes the shift and writes the result back, which the app waits for.
+- Roster, sites, worked shifts, reports, tasks, profile: `POST /api/officer/feed`.
+- Reports: `POST /api/officer/report`. They go into the sealed occurrence book, and incidents, hazards and alarms also reach the control room.
+- Tasks and emergency contacts: `POST /api/officer/task` and `/api/officer/contacts`.
 
 ## What officers can do
 
@@ -36,9 +46,8 @@ Sign in with the sample officer **SEC002**, PIN **2468** (or tap *Fill in sample
 3. Inside the boundary (allowing for GPS accuracy, capped at 50 m) → **Confirm clock-in**, saved as *pending supervisor approval*.
 4. Outside → the officer must give a reason; the record is saved as *flagged for review*.
 5. Late arrivals and early departures are shown before confirming; clocking out warns about unfinished duty tasks.
-6. **Face scan.** *Scan face to clock in / out* opens the front camera with an oval guide. On-device face detection (Google ML Kit) waits for exactly one centred face looking at the camera, then a blink, so a printed photo or a picture on another screen doesn't pass. It then takes a photo, which is saved with the clock event.
-
-The phone only checks that a live face is present. It does **not** decide who the person is: the photo shows as *Face scanned · awaiting match* until the backend matches it against the officer's enrolled photo. On a device with no front camera (such as the iOS Simulator), sample mode offers a *Sample face scan* that is clearly labelled and never counts as verified. In live mode there is no sample option.
+6. **Confirm** sends the clock to CADRE with the GPS position. CADRE answers within a second (accepted, or why not). With no signal the clock is saved on the phone and sent when it can; CADRE marks it provisional.
+7. Not on the roster right now? The app still offers a clock-in at the officer's home site; CADRE flags it for the supervisor.
 
 In sample mode the location comes from a simulated fix (Profile › Location source: *at the site* or *away from site*) and every screen that shows it says so. Choose **Device GPS** to use the phone's real location.
 
@@ -46,7 +55,8 @@ In sample mode the location comes from a simulated fix (Profile › Location sou
 
 ```
 lib/
-  main.dart                 wires SharedPreferences + SampleOfficerRepository into AppController
+  main.dart                 picks the repository (CADRE, or sample with SAMPLE=true) and starts AppController
+  firebase_setup.dart       CADRE's Firebase project, emulators, and the API address
   app.dart                  theme + auth gate (splash → sign in → shell)
   theme/                    brand tokens (from the dashboard) and ThemeData
   core/format.dart          en-ZA, 24-hour date/time and duration formatting
@@ -54,6 +64,7 @@ lib/
     models.dart             Company, Officer, Site, Shift, AttendanceRecord, ClockEvent,
                             Occurrence, DutyTask, Announcement …
     officer_repository.dart the backend interface every screen goes through
+    firebase_repository.dart CADRE: sign-in, feed, clock inbox, reports, tasks, contacts
     sample_repository.dart  realistic sample company, roster generated relative to "now"
   services/                 GPS + geofence maths, evidence photos, phone/mail/maps links
   state/app_controller.dart session, derived shift state (phase, focus shift, hours) and all actions
@@ -64,24 +75,8 @@ test/                       logic tests and full-app widget tests at 05:30, 09:3
 
 Screens never talk to storage directly: they read `AppController`, which only calls `OfficerRepository`. Replacing the sample repository with a live one changes no screen.
 
-## Connecting the live backend
+## Still to do
 
-The dashboard keeps company data in the Firebase project `shiftlink-f0380` (Authentication, Realtime Database under `companies/{companyId}/…`, Storage under `workforce-private/{companyId}/…`). A `FirebaseOfficerRepository` implementing `OfficerRepository` maps as follows:
-
-| App model | Dashboard table |
-| --- | --- |
-| `Site` | `worksites` (+ `branches`), geofence from `latitude`, `longitude`, `radius_m` |
-| `Shift` | `officer_allocations` joined to `sap_line_items` / `sap_contracts` for post, booking and contract |
-| `AttendanceRecord` / `ClockEvent` | `shifts` + `attendance_events` |
-| `Officer` | `employees` |
-| `Occurrence`, `DutyTask`, `Announcement` | new company-scoped tables (`occurrences`, `duty_tasks`, `announcements`) |
-
-Before going live:
-
-- **Officer accounts.** Database rules only grant reads/writes to `owner|admin|hr|supervisor`. Officers need their own role scoped to their own `employee_id` (their allocations, events, OB entries, tasks), without access to pay or other officers' records. Company isolation must stay as it is.
-- **Clock events.** Attendance is processed atomically by the service-only attendance function after verifying a revocable device credential. Phone clock-ins must go through the same function, with each phone enrolled as a revocable device; the app must not write `attendance_events` directly. Keep the geofence result and exception reason on the event so supervisors can review it on the dashboard.
-- **Face matching.** Upload the face-scan photo to private Storage with the clock event and match it against the officer's enrolled reference photo inside the service-only attendance function, before the event is accepted. Face images are biometric (special personal information under POPIA): collect each officer's written consent first (see the client onboarding pack, Schedule C), keep them in private storage, and set a retention period.
-- **Evidence photos.** Upload to Storage under `workforce-private/{companyId}/…` (JPEG/PNG, under 10 MB, as the existing storage rules require) and store the object path instead of the local file path.
-- **Push notifications.** Shift reminders and announcement alerts are saved as preferences today; delivering them needs Firebase Cloud Messaging.
-- **Sign-in.** Replace employee number + PIN with the company's Firebase Auth flow for officers.
-- No secret values belong in this repository.
+- Photos on reports and tasks (sample mode only for now: CADRE doesn't take uploads yet).
+- Push notifications for shift reminders and announcements (Firebase Cloud Messaging).
+- `flutterfire configure` to register the Android and iOS apps; `lib/firebase_setup.dart` uses the web app's public settings until then.

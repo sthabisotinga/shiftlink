@@ -110,10 +110,10 @@ class LocationService {
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
     if (permission == LocationPermission.denied) {
-      throw const LocationFailure('ShiftLink needs your location to confirm you are at your assigned site.');
+      throw const LocationFailure('CADRE needs your location to confirm you are at your assigned site.');
     }
     if (permission == LocationPermission.deniedForever) {
-      throw const LocationFailure('Location access is blocked for ShiftLink. Allow it in Settings to clock in.', openSettings: true);
+      throw const LocationFailure('Location access is blocked for CADRE. Allow it in Settings to clock in.', openSettings: true);
     }
     try {
       final p = await Geolocator.getCurrentPosition(
