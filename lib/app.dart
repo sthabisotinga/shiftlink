@@ -2,21 +2,21 @@ import 'package:flutter/material.dart';
 
 import 'screens/shell.dart';
 import 'screens/sign_in_screen.dart';
-import 'screens/splash_screen.dart';
-import 'state/app_controller.dart';
+import 'state/site_controller.dart';
 import 'theme/app_theme.dart';
+import 'theme/brand.dart';
 
-class ShiftLinkOfficerApp extends StatelessWidget {
-  const ShiftLinkOfficerApp({super.key, required this.controller});
+class ShiftLinkApp extends StatelessWidget {
+  const ShiftLinkApp({super.key, required this.controller});
 
-  final AppController controller;
+  final SiteController controller;
 
   @override
   Widget build(BuildContext context) {
-    return AppScope(
+    return SiteScope(
       controller: controller,
       child: MaterialApp(
-        title: 'ShiftLink Officer',
+        title: 'ShiftLink',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
         home: const _AuthGate(),
@@ -30,13 +30,12 @@ class _AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.of(context);
+    final app = SiteScope.of(context);
     final Widget child = switch (app.auth) {
-      AuthState.loading => const SplashScreen(),
+      AuthState.loading => const Scaffold(backgroundColor: Brand.night, body: Center(child: CircularProgressIndicator(color: Colors.white))),
       AuthState.signedOut => const SignInScreen(),
-      AuthState.signedIn when !app.hasData => SplashScreen(error: app.loadError, onRetry: app.refresh),
       AuthState.signedIn => const AppShell(),
     };
-    return AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: KeyedSubtree(key: ValueKey(child.runtimeType), child: child));
+    return AnimatedSwitcher(duration: const Duration(milliseconds: 250), child: KeyedSubtree(key: ValueKey(app.auth), child: child));
   }
 }
