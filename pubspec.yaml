@@ -1,22 +1,23 @@
 name: shiftlink
-description: "ShiftLink: the site app for CADRE. Officers clock in and out with a fingerprint scanner."
+description: "ShiftLink Officer — the mobile companion to the ShiftLink security workforce dashboard."
 publish_to: 'none'
-version: 1.0.0+2
+version: 0.1.0+1
 
 environment:
   sdk: ^3.11.0
 
 dependencies:
+  camera: ^0.12.0+2
   flutter:
     sdk: flutter
-  firebase_auth: ^6.1.0
-  firebase_core: ^4.1.0
-  firebase_database: ^12.0.0
   geolocator: ^14.0.2
   google_fonts: ^6.2.1
+  google_mlkit_face_detection: ^0.14.0
+  image_picker: ^1.1.2
   intl: ^0.20.2
+  path_provider: ^2.1.6
   shared_preferences: ^2.3.4
-  usb_serial: ^0.5.2
+  url_launcher: ^6.3.1
 
 dev_dependencies:
   flutter_test:
