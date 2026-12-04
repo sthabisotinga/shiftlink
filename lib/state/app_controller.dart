@@ -63,7 +63,22 @@ class AppController extends ChangeNotifier {
   bool get hasData => _data != null;
   Officer get officer => data.officer;
   Company get company => data.company;
-  Site siteOf(String id) => data.sites[id] ?? data.sites.values.first;
+  /// The site with this id. Never fails: an officer with no site yet gets a "No site assigned" stand-in.
+  Site siteOf(String id) => data.sites[id] ?? (data.sites.isNotEmpty ? data.sites.values.first : _noSite(id));
+
+  static Site _noSite(String id) => Site(
+        id: id,
+        code: '',
+        name: 'No site assigned',
+        client: '',
+        address: '',
+        branch: '',
+        latitude: 0,
+        longitude: 0,
+        radiusM: 150,
+        contractNumber: '',
+        accessNotes: 'Ask your supervisor to assign you to a site in CADRE.',
+      );
 
   // ------------------------------------------------------------------ session
 
@@ -150,7 +165,49 @@ class AppController extends ChangeNotifier {
 
   // ------------------------------------------------------------------- shifts
 
-  List<Shift> get shifts => data.shifts;
+  /// The officer's rostered shifts. Someone who isn't on a roster yet gets one unrostered shift at
+  /// their home site, so every screen has a shift to show and they can still clock in (CADRE flags
+  /// it for the supervisor). Without this every tab but Profile failed for officers with no roster.
+  List<Shift> get shifts => data.shifts.isNotEmpty ? data.shifts : [_unrosteredShift()];
+
+  Shift _unrosteredShift() {
+    final open = openRecord;
+    final t = now;
+    // Starts a few minutes from now, so clock-in is open and the shift never shows as late.
+    final start = open?.clockIn.at ?? DateTime(t.year, t.month, t.day, t.hour, t.minute).add(const Duration(minutes: 4));
+    final day = '${start.year}-${start.month.toString().padLeft(2, '0')}-${start.day.toString().padLeft(2, '0')}';
+    final siteId = open?.siteId ?? officer.homeSiteId;
+    return Shift(
+      id: open?.shiftId ?? 'unrostered|$siteId|$day',
+      siteId: siteId,
+      start: start,
+      end: start.add(const Duration(hours: 12)),
+      kind: start.hour >= 17 || start.hour < 5 ? ShiftKind.night : ShiftKind.day,
+      post: 'Not on the roster yet',
+      role: officer.jobTitle,
+      supervisorName: '',
+      supervisorPhone: company.controlRoomPhone,
+      bookingReference: '',
+      lineNumber: '',
+      instructions: const ['You are not on a roster yet. You can still clock in at your home site; your supervisor will check it.'],
+    );
+  }
+
+  /// The shift an open clock-in belongs to when it isn't on the roster (for example an unrostered clock-in).
+  Shift _shiftForRecord(AttendanceRecord record) => Shift(
+        id: record.shiftId,
+        siteId: record.siteId,
+        start: record.clockIn.at,
+        end: record.clockIn.at.add(const Duration(hours: 12)),
+        kind: record.clockIn.at.hour >= 17 || record.clockIn.at.hour < 5 ? ShiftKind.night : ShiftKind.day,
+        post: 'Not on the roster',
+        role: officer.jobTitle,
+        supervisorName: '',
+        supervisorPhone: company.controlRoomPhone,
+        bookingReference: '',
+        lineNumber: '',
+        instructions: const [],
+      );
 
   AttendanceRecord? recordFor(String shiftId) {
     for (final r in data.attendance) {
@@ -182,7 +239,7 @@ class AppController extends ChangeNotifier {
   /// otherwise the next one that has not been worked yet.
   Shift get focusShift {
     final open = openRecord;
-    if (open != null) return shifts.firstWhere((s) => s.id == open.shiftId);
+    if (open != null) return shifts.firstWhere((s) => s.id == open.shiftId, orElse: () => _shiftForRecord(open));
     final t = now;
     return shifts.firstWhere((s) => s.end.isAfter(t) && recordFor(s.id) == null, orElse: () => shifts.last);
   }
@@ -204,12 +261,15 @@ class AppController extends ChangeNotifier {
 
   bool canClockIn(Shift s) {
     final t = now;
+    // No site in CADRE yet (no home site and no roster): there is nowhere to clock in.
+    if (!data.sites.containsKey(s.siteId)) return false;
     return openRecord == null && recordFor(s.id) == null && !t.isBefore(s.clockInOpensAt) && t.isBefore(s.end);
   }
 
   // --------------------------------------------------------------- attendance
 
-  List<AttendanceRecord> get attendance => data.attendance;
+  /// Newest clock-in first.
+  List<AttendanceRecord> get attendance => [...data.attendance]..sort((a, b) => b.clockIn.at.compareTo(a.clockIn.at));
 
   Duration _sum(Iterable<AttendanceRecord> records, DateTime from) {
     final t = now;
